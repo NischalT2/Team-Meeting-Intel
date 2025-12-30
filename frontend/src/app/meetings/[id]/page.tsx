@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { meetingsApi, tasksApi, Task } from '@/lib/api';
+import { meetingsApi, tasksApi, Task, transcriptionApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TaskCard } from '@/components/task-card';
+import { AudioRecorder } from '@/components/audio-recorder';
+import { useSocket } from '@/hooks/use-socket';
 
 export default function MeetingPage() {
   const params = useParams();
@@ -16,11 +18,66 @@ export default function MeetingPage() {
   const [newTaskDescription, setNewTaskDescription] = useState('');
   const [newTaskAssignee, setNewTaskAssignee] = useState('');
   const [newTaskDeadline, setNewTaskDeadline] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  
+  // Real-time sync
+  const { socket, emit, on, off } = useSocket(meetingId);
 
   const { data: meeting, isLoading } = useQuery({
     queryKey: ['meeting', meetingId],
     queryFn: () => meetingsApi.getById(meetingId),
   });
+
+  // Real-time updates
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleTaskUpdate = (task: Task) => {
+      queryClient.setQueryData(['meeting', meetingId], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          tasks: old.tasks.map((t: Task) => (t.id === task.id ? task : t)),
+        };
+      });
+    };
+
+    const handleTaskCreate = (task: Task) => {
+      queryClient.setQueryData(['meeting', meetingId], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          tasks: [...old.tasks, task],
+        };
+      });
+    };
+
+    const handleTaskDelete = ({ taskId }: { taskId: string }) => {
+      queryClient.setQueryData(['meeting', meetingId], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          tasks: old.tasks.filter((t: Task) => t.id !== taskId),
+        };
+      });
+    };
+
+    const handleTranscriptUpdate = (updatedMeeting: any) => {
+      queryClient.setQueryData(['meeting', meetingId], updatedMeeting);
+    };
+
+    on('task-updated', handleTaskUpdate);
+    on('task-created', handleTaskCreate);
+    on('task-deleted', handleTaskDelete);
+    on('transcript-updated', handleTranscriptUpdate);
+
+    return () => {
+      off('task-updated', handleTaskUpdate);
+      off('task-created', handleTaskCreate);
+      off('task-deleted', handleTaskDelete);
+      off('transcript-updated', handleTranscriptUpdate);
+    };
+  }, [socket, meetingId, queryClient, on, off]);
 
   const createTaskMutation = useMutation({
     mutationFn: (task: { meetingId: string; description: string; assignee?: string; deadline?: string }) =>
@@ -62,11 +119,36 @@ export default function MeetingPage() {
 
   const handleUpdateTask = (id: string, updates: Partial<Task>) => {
     updateTaskMutation.mutate({ id, updates });
+    // Emit real-time update
+    emit('task-update', { meetingId, taskId: id, updates });
   };
 
   const handleDeleteTask = (id: string) => {
     if (confirm('Are you sure you want to delete this task?')) {
       deleteTaskMutation.mutate(id);
+      // Emit real-time delete
+      emit('task-delete', { meetingId, taskId: id });
+    }
+  };
+
+  const handleAudioUpload = async (audioBlob: Blob) => {
+    setIsUploading(true);
+    try {
+      const audioFile = new File([audioBlob], `recording-${Date.now()}.webm`, {
+        type: 'audio/webm',
+      });
+      const result = await transcriptionApi.transcribe(meetingId, audioFile);
+      
+      // Update meeting with transcript and tasks
+      queryClient.invalidateQueries({ queryKey: ['meeting', meetingId] });
+      
+      // Emit transcript update
+      emit('transcript-update', { meetingId, transcript: result.meeting.transcript });
+    } catch (error) {
+      console.error('Error uploading audio:', error);
+      alert('Failed to transcribe audio. Please try again.');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -125,7 +207,24 @@ export default function MeetingPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Transcript Section */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Record & Transcribe</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <AudioRecorder
+                  onRecordingComplete={handleAudioUpload}
+                  meetingId={meetingId}
+                />
+                {isUploading && (
+                  <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+                    Transcribing audio... This may take a moment.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            
             <Card>
               <CardHeader>
                 <CardTitle>Transcript</CardTitle>

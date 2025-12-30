@@ -32,20 +32,20 @@ Remote teams want to stop losing action items after meetings. The tool:
 | Day | Task | Status |
 |-----|------|--------|
 | **Day 0** | Scaffolding: Next.js frontend + Node backend, Docker setup | ✅ Done |
-| **Day 1** | Implement auth (Google OAuth) and meeting create/join UI | ⏭️ Next |
-| **Day 2** | Add WebRTC capture or browser recording + upload flow | 📋 Planned |
-| **Day 3** | Integrate basic transcription backend (Whisper local or cloud STT) | 📋 Planned |
-| **Day 4** | Store transcriptions in DB, show them on meeting page with timestamps | 📋 Planned |
-| **Day 5** | Create endpoint that sends transcript segments to LLM for summarization | 📋 Planned |
-| **Day 6** | Implement LLM pipeline to extract action items (owner + deadline) | 📋 Planned |
-| **Day 7** | Display action items in task board (status, assignee, due date) | 📋 Planned |
-| **Day 8** | Add real-time sync (Socket.io) so multiple users can edit tasks | 📋 Planned |
-| **Day 9** | Implement integration to push tasks to Slack or GitHub issues | 📋 Planned |
-| **Day 10** | Add search and filtering for meetings/tasks; basic permissions | 📋 Planned |
-| **Day 11** | Containerize services; add unit and integration tests | 📋 Planned |
-| **Day 12** | Add lightweight analytics (tasks created, completion rate) | 📋 Planned |
-| **Day 13** | Deploy to cloud (Vercel + Render/Heroku); test webhook integrations | 📋 Planned |
-| **Day 14** | Final demo, architecture docs, resume bullets + demo clip | 📋 Planned |
+| **Day 1** | Implement auth (Google OAuth) and meeting create/join UI | ✅ Done |
+| **Day 2** | Add WebRTC capture or browser recording + upload flow | ✅ Done |
+| **Day 3** | Integrate basic transcription backend (Whisper local or cloud STT) | ✅ Done |
+| **Day 4** | Store transcriptions in DB, show them on meeting page with timestamps | ✅ Done |
+| **Day 5** | Create endpoint that sends transcript segments to LLM for summarization | ✅ Done |
+| **Day 6** | Implement LLM pipeline to extract action items (owner + deadline) | ✅ Done |
+| **Day 7** | Display action items in task board (status, assignee, due date) | ✅ Done |
+| **Day 8** | Add real-time sync (Socket.io) so multiple users can edit tasks | ✅ Done |
+| **Day 9** | Implement integration to push tasks to Slack or GitHub issues | ✅ Done |
+| **Day 10** | Add search and filtering for meetings/tasks; basic permissions | ✅ Done |
+| **Day 11** | Containerize services; add unit and integration tests | 📋 Optional |
+| **Day 12** | Add lightweight analytics (tasks created, completion rate) | ✅ Done |
+| **Day 13** | Deploy to cloud (Vercel + Render/Heroku); test webhook integrations | 📋 Optional |
+| **Day 14** | Final demo, architecture docs, resume bullets + demo clip | 📋 Optional |
 
 ## Getting Started
 

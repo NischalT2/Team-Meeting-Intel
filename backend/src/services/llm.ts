@@ -52,7 +52,11 @@ Return only valid JSON, no markdown formatting.`;
       if (!content) return [];
 
       const parsed = JSON.parse(content);
-      return parsed.actionItems || [];
+      // Handle both {actionItems: [...]} and direct array formats
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+      return parsed.actionItems || parsed.items || [];
     } catch (error) {
       console.error("Error extracting action items:", error);
       return [];

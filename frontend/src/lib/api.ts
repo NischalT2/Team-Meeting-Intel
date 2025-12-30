@@ -29,8 +29,10 @@ export interface Task {
 
 // Meetings API
 export const meetingsApi = {
-  getAll: async (): Promise<Meeting[]> => {
-    const { data } = await api.get<Meeting[]>('/meetings');
+  getAll: async (userId?: string): Promise<Meeting[]> => {
+    const { data } = await api.get<Meeting[]>('/meetings', {
+      params: userId ? { userId } : undefined,
+    });
     return data;
   },
 
@@ -39,8 +41,8 @@ export const meetingsApi = {
     return data;
   },
 
-  create: async (title: string): Promise<Meeting> => {
-    const { data } = await api.post<Meeting>('/meetings', { title });
+  create: async (title: string, userId: string): Promise<Meeting> => {
+    const { data } = await api.post<Meeting>('/meetings', { title, userId });
     return data;
   },
 
@@ -80,6 +82,38 @@ export const tasksApi = {
 
   delete: async (id: string): Promise<void> => {
     await api.delete(`/tasks/${id}`);
+  },
+};
+
+// Transcription API
+export const transcriptionApi = {
+  transcribe: async (meetingId: string, audioFile: File): Promise<any> => {
+    const formData = new FormData();
+    formData.append('audio', audioFile);
+    const { data } = await api.post(`/transcription/${meetingId}/transcribe`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
+};
+
+// Search API
+export const searchApi = {
+  search: async (query: string, userId?: string, type: 'all' | 'meetings' | 'tasks' = 'all', status?: string): Promise<{ meetings: Meeting[]; tasks: Task[] }> => {
+    const { data } = await api.get('/search', {
+      params: { q: query, userId, type, status },
+    });
+    return data;
+  },
+};
+
+// Analytics API
+export const analyticsApi = {
+  getUserAnalytics: async (userId: string, startDate?: string, endDate?: string): Promise<any> => {
+    const { data } = await api.get(`/analytics/${userId}`, {
+      params: { startDate, endDate },
+    });
+    return data;
   },
 };
 

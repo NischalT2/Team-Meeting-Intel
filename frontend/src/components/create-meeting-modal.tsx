@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSession } from 'next-auth/react';
 import { meetingsApi } from '@/lib/api';
 import { Button } from './ui/button';
 
@@ -15,9 +16,15 @@ export function CreateMeetingModal({ isOpen, onClose }: CreateMeetingModalProps)
   const [title, setTitle] = useState('');
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
 
   const createMutation = useMutation({
-    mutationFn: (title: string) => meetingsApi.create(title),
+    mutationFn: (title: string) => {
+      if (!session?.user?.id) {
+        throw new Error('User not authenticated');
+      }
+      return meetingsApi.create(title, session.user.id);
+    },
     onSuccess: (meeting) => {
       queryClient.invalidateQueries({ queryKey: ['meetings'] });
       onClose();
